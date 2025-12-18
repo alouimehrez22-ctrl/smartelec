@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartElec - خبير كاميرات المراقبة والمتجر الذكي</title>
+    <!-- تضمين المكتبات الخارجية -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            scroll-behavior: smooth;
+        }
+        /* تصميم منزلق المقارنة */
+        .comparison-slider {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 450px;
+            overflow: hidden;
+            border-radius: 1rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .comparison-item {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+        }
+        #after-image {
+            width: 50%;
+            border-left: 4px solid #3b82f6;
+            z-index: 10;
+        }
+        .slider-handle {
+            position: absolute;
+            top: 0; left: 50%;
+            width: 4px; height: 100%;
+            background: #3b82f6;
+            z-index: 20;
+            cursor: ew-resize;
+            transform: translateX(-50%);
+        }
+        .slider-button {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px; height: 40px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+        .pixelated { filter: blur(8px) contrast(1.2); }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px; height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* سلة المشتريات */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        .cart-update { animation: pulse 0.3s ease-in-out; }
+        
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; 
+            height: 0;
+            overflow: hidden;
+            border-radius: 1rem;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- نافذة تنبيه مخصصة -->
+    <div id="custom-alert" class="fixed top-5 left-1/2 -translate-x-1/2 z-[200] hidden">
+        <div class="bg-red-600 text-white px-6 py-3 rounded-full shadow-2xl font-bold flex items-center gap-2">
+            <span id="alert-msg"></span>
+        </div>
+    </div>
+
+    <!-- Header & Navigation -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl font-black text-yellow-600 tracking-tighter">SmartElec</span>
+            </div>
+            <nav class="hidden md:flex items-center gap-6">
+                <a href="#hero" class="text-gray-600 hover:text-blue-600 font-bold">الرئيسية</a>
+                <a href="#store" class="text-gray-600 hover:text-blue-600 font-bold">المتجر</a>
+                <a href="#our-work" class="text-gray-600 hover:text-blue-600 font-bold">أعمالنا</a>
+                <a href="#ai-consultant" class="text-blue-600 font-bold">✨ المستشار الذكي</a>
+            </nav>
+            <div class="flex items-center gap-3">
+                <button onclick="toggleCart()" class="relative p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition">
+                    🛒
+                    <span id="cart-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span>
+                </button>
+                <a href="https://wa.me/21658290108" target="_blank" class="bg-blue-600 text-white px-5 py-2 rounded-full font-bold text-sm hover:bg-blue-700 transition">طلب سريع</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="hero" class="py-12 bg-gradient-to-b from-white to-blue-50">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-4xl md:text-5xl font-black mb-6 leading-tight">أقوى العروض على <br><span class="text-blue-600">أنظمة المراقبة في تونس</span></h1>
+            <p class="text-lg text-gray-600 mb-10 max-w-2xl mx-auto">سلعة مضمونة، تركيب محترف، وأسعار تنافسية. تصفح متجرنا الآن.</p>
+            
+            <!-- Comparison Slider -->
+            <div class="flex justify-center mb-12">
+                <div class="comparison-slider" id="slider-container">
+                    <div class="comparison-item bg-gray-200 flex items-center justify-center overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1557597774-9d2739f85a76?auto=format&fit=crop&q=80&w=800" alt="Poor Quality" class="w-full h-full object-cover pixelated">
+                    </div>
+                    <div class="comparison-item overflow-hidden" id="after-image">
+                        <div class="relative w-[800px] h-full" style="width: 800px;">
+                            <img src="https://images.unsplash.com/photo-1557597774-9d2739f85a76?auto=format&fit=crop&q=80&w=800" alt="High Quality" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                    <div class="slider-handle" id="handle">
+                        <div class="slider-button">↔</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Shop Section -->
+    <section id="store" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-12 gap-4 text-right">
+                <div>
+                    <h2 class="text-3xl font-black mb-2 text-gray-900">متجر المنتجات 🛍️</h2>
+                    <p class="text-gray-500">اختر معداتك بنفسك وسنقوم بالتركيب والبرمجة مجاناً.</p>
+                </div>
+                <div class="flex gap-2">
+                    <span class="bg-blue-50 text-blue-600 px-4 py-2 rounded-lg text-sm font-bold border border-blue-100 italic">توصيل لكامل تراب الجمهورية 🇹🇳</span>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Product 1 -->
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl transition-all overflow-hidden group">
+                    <div class="h-56 bg-gray-50 relative overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1557597774-9d2739f85a76?auto=format&fit=crop&q=80&w=400" alt="Dahua Camera" class="w-full h-full object-cover group-hover:scale-110 transition-transform">
+                    </div>
+                    <div class="p-5 text-right">
+                        <h3 class="font-bold text-lg mb-1">كاميرا Dahua 5MP</h3>
+                        <p class="text-gray-500 text-xs mb-4 h-8">رؤية ليلية ملونة، مقاومة للمطر (IP67).</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-blue-600 font-black text-xl">145 DT</span>
+                            <button onclick="addToCart('كاميرا Dahua 5MP', 145)" class="bg-gray-900 text-white p-2 rounded-lg hover:bg-blue-600 transition">🛒+</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- ... تكرار لبقية المنتجات بنفس النمط ... -->
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Analysis Section -->
+    <section id="ai-consultant" class="py-20 bg-blue-50">
+        <div class="container mx-auto px-4">
+            <div class="max-w-5xl mx-auto bg-white rounded-[2.5rem] p-10 shadow-2xl border border-blue-100">
+                <h2 class="text-3xl font-black mb-6 text-right flex items-center justify-end gap-3 italic">✨ مستشارك التقني الذكي</h2>
+                <div class="grid md:grid-cols-2 gap-10">
+                    <div class="space-y-6 text-right">
+                        <p class="text-gray-600">ارفع صورة لموقعك وسيقوم الذكاء الاصطناعي بتحديد أماكن الكاميرات المناسبة.</p>
+                        <label class="block border-4 border-dashed border-gray-100 p-8 rounded-3xl text-center cursor-pointer hover:bg-gray-50 transition">
+                            <input type="file" id="imageInput" class="hidden" accept="image/*">
+                            <span class="text-4xl block">🖼️</span>
+                            <p class="text-sm font-bold mt-2">اضغط لرفع الصورة</p>
+                            <img id="selectedImg" class="hidden mt-4 w-full rounded-xl shadow-md">
+                        </label>
+                        <button id="generateBtn" class="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-lg hover:shadow-blue-200 hover:shadow-lg transition flex justify-center items-center gap-2">
+                           <span id="btnText">تحليل الموقع الآن</span>
+                           <div id="loading" class="hidden loading-spinner"></div>
+                        </button>
+                    </div>
+                    <div class="bg-gray-50 rounded-3xl p-6 border border-gray-100 flex flex-col text-right">
+                        <span class="text-blue-600 font-bold mb-4 block">التقرير المقترح:</span>
+                        <div id="aiResponse" class="text-sm leading-loose whitespace-pre-wrap text-gray-700 italic overflow-y-auto max-h-[400px]">
+                            بانتظار رفع الصورة والتحليل...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cart Sidebar -->
+    <div id="cart-sidebar" class="fixed top-0 left-0 w-80 h-full bg-white shadow-2xl z-[100] transform -translate-x-full transition-transform duration-300 p-6 flex flex-col text-right">
+        <div class="flex justify-between items-center border-b pb-4 mb-4">
+            <button onclick="toggleCart()" class="text-gray-400 hover:text-black text-2xl">×</button>
+            <h2 class="font-black text-xl">سلة المشتريات</h2>
+        </div>
+        <div id="cart-items" class="flex-grow overflow-y-auto space-y-4">
+            <p class="text-gray-400 text-center py-10">السلة فارغة حالياً</p>
+        </div>
+        <div class="border-t pt-4 mt-4">
+            <div class="flex justify-between font-black text-lg mb-4">
+                <span id="cart-total">0 DT</span>
+                <span>المجموع:</span>
+            </div>
+            <button onclick="checkoutWhatsApp()" class="w-full bg-green-500 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-green-600 transition">
+                <span>طلب عبر واتساب</span>
+            </button>
+        </div>
+    </div>
+
+    <footer class="py-10 bg-gray-900 text-gray-400 text-center text-xs">
+        &copy; 2024 SmartElec Tunisia - جودة، أمان، واحترافية.
+    </footer>
+
+    <script>
+        // دالة التنبيهات المخصصة بديلة عن Alert
+        function showAlert(msg) {
+            const alertDiv = document.getElementById('custom-alert');
+            document.getElementById('alert-msg').textContent = msg;
+            alertDiv.classList.remove('hidden');
+            setTimeout(() => alertDiv.classList.add('hidden'), 3000);
+        }
+
+        // منزلق المقارنة
+        const container = document.getElementById('slider-container');
+        const afterImg = document.getElementById('after-image');
+        const handle = document.getElementById('handle');
+
+        function moveSlider(e) {
+            const rect = container.getBoundingClientRect();
+            let x = (e.pageX || (e.touches ? e.touches[0].pageX : 0)) - rect.left;
+            if (x < 0) x = 0; if (x > rect.width) x = rect.width;
+            const pos = (x / rect.width) * 100;
+            afterImg.style.width = pos + '%';
+            handle.style.left = pos + '%';
+        }
+        container.addEventListener('mousemove', moveSlider);
+        container.addEventListener('touchmove', moveSlider);
+
+        // نظام السلة
+        let cart = [];
+        function toggleCart() {
+            document.getElementById('cart-sidebar').classList.toggle('-translate-x-full');
+        }
+
+        function addToCart(name, price) {
+            cart.push({ name, price });
+            updateCartUI();
+            const btn = document.getElementById('cart-count');
+            btn.parentElement.classList.add('cart-update');
+            setTimeout(() => btn.parentElement.classList.remove('cart-update'), 300);
+        }
+
+        function updateCartUI() {
+            const count = document.getElementById('cart-count');
+            const itemsDiv = document.getElementById('cart-items');
+            const totalSpan = document.getElementById('cart-total');
+            
+            count.textContent = cart.length;
+            if(cart.length === 0) {
+                itemsDiv.innerHTML = `<p class="text-gray-400 text-center py-10">السلة فارغة حالياً</p>`;
+                totalSpan.textContent = "0 DT";
+                return;
+            }
+
+            itemsDiv.innerHTML = cart.map((item, idx) => `
+                <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <button onclick="removeFromCart(${idx})" class="text-red-400 text-xs">حذف</button>
+                    <div class="text-right">
+                        <p class="font-bold text-sm">${item.name}</p>
+                        <p class="text-blue-600 text-xs">${item.price} DT</p>
+                    </div>
+                </div>
+            `).join('');
+
+            const total = cart.reduce((s, i) => s + i.price, 0);
+            totalSpan.textContent = total + " DT";
+        }
+
+        function removeFromCart(idx) {
+            cart.splice(idx, 1);
+            updateCartUI();
+        }
+
+        function checkoutWhatsApp() {
+            if (cart.length === 0) { showAlert("السلة فارغة!"); return; }
+            let msg = "مرحباً SmartElec، أرغب في طلب:\n";
+            cart.forEach(i => msg += `- ${i.name} (${i.price} DT)\n`);
+            msg += "\nالمجموع: " + document.getElementById('cart-total').textContent;
+            window.open(`https://wa.me/21658290108?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // نظام الذكاء الاصطناعي
+        const apiKey = ""; // ضع مفتاحك هنا
+        let base64Image = "";
+
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    base64Image = ev.target.result.split(',')[1];
+                    const img = document.getElementById('selectedImg');
+                    img.src = ev.target.result;
+                    img.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('generateBtn').addEventListener('click', async () => {
+            if (!base64Image) { showAlert("الرجاء رفع صورة للمكان أولاً"); return; }
+            if (!apiKey) { showAlert("خطأ: مفتاح الـ API مفقود في الكود!"); return; }
+
+            const btn = document.getElementById('generateBtn');
+            const responseDiv = document.getElementById('aiResponse');
+            const loading = document.getElementById('loading');
+
+            btn.disabled = true;
+            loading.classList.remove('hidden');
+            responseDiv.textContent = "جاري تحليل زوايا الموقع...";
+
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: "أنت خبير كاميرات SmartElec في تونس. حلل الصورة المرفقة واقترح أماكن تركيب الكاميرات بدقة بلهجة تونسية مهنية واذكر نقاط الضعف." },
+                                { inlineData: { mimeType: "image/png", data: base64Image } }
+                            ]
+                        }]
+                    })
+                });
+                const data = await res.json();
+                responseDiv.textContent = data.candidates[0].content.parts[0].text;
+            } catch (err) {
+                responseDiv.textContent = "حدث خطأ أثناء الاتصال بالخادم. تأكد من صحة الـ API Key.";
+            } finally {
+                btn.disabled = false;
+                loading.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
